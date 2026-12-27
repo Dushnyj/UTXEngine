@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { fixture } from '../tests/fixture.ts'
-import { readProject } from '../web/project/format.ts'
+import { fixture } from '../fixture.ts'
+import { readProject } from '../../web/project/format.ts'
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
@@ -56,7 +56,7 @@ try {
     await loc('.project-row, .transfer-error').first().waitFor({ timeout: 2000 }).catch(() => {})
     throw new Error(`Expected unfinished=${unfinished}: ${await modal.innerText()} / ${problems.join(', ')}`)
   }
-  await page.goto(new URL('../site/index.html', import.meta.url).href)
+  await page.goto(new URL('../../site/index.html', import.meta.url).href)
   await projects()
   await button('Закрыть').click()
   await open()

@@ -1,14 +1,13 @@
 /// <reference lib="dom" />
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { icons, terrain, canvasFile, type InputFile } from './packages.ts'
 import { chromium } from 'playwright-core'
-import { openUtx } from '../src/utx/index.ts'
-import { exportPng } from '../src/transfer/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
+import { exportPng } from '../../src/transfer/index.ts'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
-const copy = (name: string) => join(root, 'fixtures/local/Scryde', name)
+const root = fileURLToPath(new URL('../../', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -26,10 +25,10 @@ try {
     const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)))
   })
-  async function open(path: string, search: string) {
+  async function open(file: InputFile, search: string) {
     await page.goto('about:blank')
     await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
-    await page.locator('#files').setInputFiles(copy(path))
+    await page.locator('#files').setInputFiles(file)
     await page.getByRole('textbox', { name: 'Поиск текстур' }).fill(search)
     await page.locator('[data-testid=inspector] canvas[data-state=ready]').waitFor()
     await button('Редактор текстур').click()
@@ -92,10 +91,10 @@ try {
     assert.deepEqual(await digest(), painted, 'Finishing the stroke changed the preview')
   }
 
-  const icon = 'SysTextures/Icon.utx'
-  await open(icon, 'skill_i.skill1086')
+  const icon = icons()
+  await open(icon, 'Skills.Haste')
   const source = await digest()
-  const png = exportPng(openUtx('Icon.utx', readFileSync(copy(icon))), 'skill_i.skill1087')
+  const png = exportPng(openUtx('Icon.utx', icon.buffer), 'Skills.Shield')
   await page.locator('#art-image').setInputFiles({ name: 'stamp.png', mimeType: 'image/png', buffer: Buffer.from(png) })
   await page.locator('.layer-list [data-kind=image]').waitFor()
   await ready()
@@ -127,10 +126,10 @@ try {
   assert.deepEqual(await digest(), painted, 'Cancelled pixels survived')
   assert.equal(await strokeCount(), 2)
 
-  await open('Textures/Oren_DEV_T.utx', 'De_Statue001')
+  await open(canvasFile(), 'Canvas')
   await stroke(.38, true, 95)
   await stroke(.38, false, 95)
-  await open(icon, 'skill_i.skill1086')
+  await open(icon, 'Skills.Haste')
   await button('Ластик').click()
   await opacity.fill('30')
   const stampAtCentre = async () => {
@@ -163,7 +162,7 @@ try {
   assert.notDeepEqual(await digest(), source, 'Two 30% erases should cross the DXT1 cutoff')
   assert.equal(await strokeCount(), 2)
 
-  await open('Textures/T_22_11.utx', 'Height.22_11')
+  await open(terrain(), 'Height.Field')
   await page.locator('.art-view').filter({ hasText: 'G16' }).waitFor()
   await button('Ластик').click()
   await opacity.fill('37')

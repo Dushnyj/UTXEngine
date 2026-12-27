@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { icons, terrain } from './packages.ts'
 import { chromium } from 'playwright-core'
 import { encode } from 'fast-png'
-import { parseTemplate } from '../src/graphics/index.ts'
-import { openUtx } from '../src/utx/index.ts'
-import { readFragment } from '../src/transfer/index.ts'
+import { parseTemplate } from '../../src/graphics/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
+import { readFragment } from '../../src/transfer/index.ts'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
+const root = fileURLToPath(new URL('../../', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -31,10 +32,10 @@ try {
     return bytes
   }
   const label = (name: string) => page.getByLabel(name, { exact: true })
-  const files = join(root, 'fixtures/local/Scryde/SysTextures/Icon.utx')
+  const files = icons()
   await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
   await loc('#files').setInputFiles(files)
-  await label('Поиск текстур').fill('skill_i.skill1086')
+  await label('Поиск текстур').fill('Skills.Haste')
   await loc('[data-testid=inspector] canvas[data-state=ready]').waitFor()
   await click('Редактор текстур')
   const original = await snapshot()
@@ -107,7 +108,7 @@ try {
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-utx').click()])
   const reopened = openUtx('Icon.utx', readFileSync(await file.path()))
   await file.delete()
-  assert.deepEqual([...reopened.pixels('skill_i.skill1086').rgba], encoded)
+  assert.deepEqual([...reopened.pixels('Skills.Haste').rgba], encoded)
   await click('Редактор текстур')
   assert.deepEqual(await snapshot(), result)
   await click('Выделение')
@@ -250,9 +251,9 @@ try {
   console.log('Brush shortcuts, sampled colour, straight line, native preview, anchored zoom, pan and lower layers: OK')
   await page.goto('about:blank')
   await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
-  const mapPath = join(root, 'fixtures/local/Scryde/Textures/T_22_11.utx')
-  await loc('#files').setInputFiles(mapPath)
-  await label('Поиск текстур').fill('Height.22_11')
+  const mapFile = terrain()
+  await loc('#files').setInputFiles(mapFile)
+  await label('Поиск текстур').fill('Height.Field')
   await loc('[data-testid=inspector] canvas[data-state=ready]').waitFor()
   await click('Редактор текстур')
   await click('Выделение')
@@ -273,13 +274,13 @@ try {
   await loc('dialog.editor').waitFor({ state: 'hidden', timeout: 30000 })
   await button('Сохранить UTX').click()
   const [heightFile] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-utx').click()])
-  const heightMap = openUtx('T_22_11.utx', readFileSync(await heightFile.path()))
+  const heightMap = openUtx('Terrain.utx', readFileSync(await heightFile.path()))
   await heightFile.delete()
-  const expected = openUtx('T_22_11.utx', readFileSync(mapPath)).native('Height.22_11')
+  const expected = openUtx('Terrain.utx', mapFile.buffer).native('Height.Field')
   assert(expected.format === 'G16')
   expected.values.set(values.subarray(0, 2), 7 * expected.width + 5)
   expected.values.set(values.subarray(2), 8 * expected.width + 5)
-  assert.deepEqual(heightMap.native('Height.22_11'), expected)
+  assert.deepEqual(heightMap.native('Height.Field'), expected)
   console.log('G16: exact 16-bit region PNG and UTX; all adjacent height samples unchanged')
   assert.deepEqual(problems, [])
   console.log('Raster layer, pencil, history, lock, name, atlas selection, cut/paste, transform, PNG and reopened UTX: OK')

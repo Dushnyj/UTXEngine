@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { icons, indexed as indexedFile, terrain } from './packages.ts'
 import { chromium } from 'playwright-core'
 import { decode, encode } from 'fast-png'
 import { unzipSync, zipSync } from 'fflate'
-import { openUtx } from '../src/utx/index.ts'
-import { importPng } from '../src/transfer/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
+import { importPng } from '../../src/transfer/index.ts'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
-const copy = (name: string) => join(root, 'fixtures/local/Scryde', name)
+const root = fileURLToPath(new URL('../../', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
@@ -44,27 +44,27 @@ try {
   const start = () => button('Заменить текстуры').click()
   const apply = async () => { await page.getByTestId('apply').click(); await idle() }
   const set = (images: ReturnType<typeof file>[]) => loc('#pictures').setInputFiles(images)
-  const icon = 'SysTextures/Icon.utx'
-  const a = 'skill_i.skill1086', b = 'skill_i.skill1087'
-  const source = openUtx('Icon.utx', readFileSync(copy(icon)))
+  const icon = icons(128)
+  const a = 'Skills.Haste', b = 'Skills.Shield'
+  const source = openUtx('Icon.utx', icon.buffer)
   await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
-  await loc('#files').setInputFiles(copy(icon))
+  await loc('#files').setInputFiles(icon)
   await ready()
   await button('Экспорт текстур').click()
   await loc('select[aria-label="Область"]').selectOption('view')
   const archive = await download('download-images', 'Textures.zip')
   const pngs = unzipSync(archive)
   assert.equal(Object.keys(pngs).length, source.textures.length)
-  assert.deepEqual(importPng(pngs['Icon.utx/skill_i/skill1086.png']!, source, a), source.pixels(a))
+  assert.deepEqual(importPng(pngs['Icon.utx/Skills/Haste.png']!, source, a), source.pixels(a))
   await start()
   await set([file('Textures.zip', archive)])
   await loc('.proof-strip img').first().waitFor()
-  assert.match((await loc('.match-summary').innerText()).replace(/\s/g, ''), /5691из5691/)
+  assert.match((await loc('.match-summary').innerText()).replace(/\s/g, ''), new RegExp(source.textures.length + 'из' + source.textures.length))
   await page.getByTestId('apply').click()
   await loc('.transfer-error').filter({ hasText: 'не изменились' }).waitFor()
   await button('Отмена').click()
   assert.equal(await button('Сохранить UTX').count(), 0)
-  console.log('5,691 textures: ZIP out, ZIP in, exact no-op')
+  console.log('Batch export: ZIP out, ZIP in, exact no-op')
 
   await loc('.gallery').focus()
   await page.keyboard.press('Control+a')
@@ -72,7 +72,7 @@ try {
   await set([file('shared.png', paint(512, true))])
   await loc('select[aria-label="Подгонка"]').selectOption('stretch')
   await loc('.proof-strip img').last().waitFor()
-  assert.match((await loc('.match-summary').innerText()).replace(/\s/g, ''), /5691из5691/)
+  assert.match((await loc('.match-summary').innerText()).replace(/\s/g, ''), new RegExp(source.textures.length + 'из' + source.textures.length))
   assert((await loc('.match-row').count()) < 15)
   await apply()
   await button('Сохранить UTX').click()
@@ -88,12 +88,12 @@ try {
   await loc('.gallery').focus()
   await page.keyboard.press('Control+z')
   await button('Сохранить UTX').waitFor({ state: 'hidden' })
-  console.log('One 512 × 512 image → all 5,691 selected textures, every pixel verified, batch undone')
+  console.log('One 512 × 512 image → all selected textures, every pixel verified, batch undone')
 
   await search.fill(a)
   await ready()
   await button('Экспорт текстур').click()
-  const singlePng = await download('download-images', 'Icon.utx.skill_i.skill1086.png')
+  const singlePng = await download('download-images', 'Icon.utx.Skills.Haste.png')
   assert.deepEqual(importPng(singlePng, source, a), source.pixels(a))
   await start()
   await set([file('test.png', paint(64, false))])
@@ -112,7 +112,7 @@ try {
   await loc('.cell[data-changed=true]').waitFor({ state: 'hidden' })
   await page.keyboard.press('Control+y')
   await loc('.cell[data-changed=true]').waitFor()
-  await search.fill('skill108')
+  await search.fill('Skills.')
   await start()
   await set([file(b + '.png', paint(32, true)), file(b + '.png', paint(32, false))])
   await loc('.match-row .warning').first().waitFor()
@@ -134,17 +134,17 @@ try {
   assert.equal(Buffer.compare(red, await download('download-utx', 'Icon.utx')), 0)
   console.log('Strict dimensions, resizing, single edit, conflicts, exclusions, undo/redo and per-object revert: OK')
 
-  const p8 = 'Textures/ship_test.utx', g16 = 'Textures/T_22_11.utx'
-  await loc('#files').setInputFiles([copy(p8),copy(g16)])
+  const p8 = indexedFile(), g16 = terrain()
+  await loc('#files').setInputFiles([p8,g16])
   await loc('[data-pending="0"]').waitFor()
   await search.fill('')
-  const p = 'shipbody.shiptest_Wd_04', g = 'Height.22_11'
-  const ship = openUtx('ship_test.utx', readFileSync(copy(p8)))
-  const map = openUtx('T_22_11.utx', readFileSync(copy(g16)))
+  const p = 'Paint.Tile', g = 'Height.Field'
+  const art = openUtx('Art.utx', p8.buffer)
+  const map = openUtx('Terrain.utx', g16.buffer)
   const change = new Uint16Array(256 * 256).fill(0x1234)
   const height = encode({ width: 256, height: 256, channels: 1, depth: 16, data: change })
-  const paths = ['Icon.utx/skill_i/skill1087.png', 'ship_test.utx/shipbody/shiptest_Wd_04.mip2.png',
-    'T_22_11.utx/Height/22_11.png'] as const
+  const paths = ['Icon.utx/Skills/Shield.png', 'Art.utx/Paint/Tile.mip2.png',
+    'Terrain.utx/Height/Field.png'] as const
   const swap = (last: Uint8Array) => zipSync({
     [paths[0]]: paint(32, true), [paths[1]]: paint(32, false), [paths[2]]: last,
   })
@@ -160,16 +160,16 @@ try {
   await apply()
   await button('Сохранить UTX').click()
   const outputs = unzipSync(await download('download-utx', 'UTXEngine.zip'))
-  assert.deepEqual(Object.keys(outputs).sort(), ['Icon.utx', 'T_22_11.utx', 'ship_test.utx'])
-  const heightMap = openUtx('T_22_11.utx', outputs['T_22_11.utx']!)
+  assert.deepEqual(Object.keys(outputs).sort(), ['Art.utx', 'Icon.utx', 'Terrain.utx'])
+  const heightMap = openUtx('Terrain.utx', outputs['Terrain.utx']!)
   const heights = heightMap.native(g)
   assert.ok(heights.format === 'G16')
   assert.deepEqual(heights.values, change)
   assert.notDeepEqual(heights, map.native(g))
-  const indexed = openUtx('ship_test.utx', outputs['ship_test.utx']!)
-  assert.deepEqual(indexed.native(p), ship.native(p))
-  assert.notDeepEqual(indexed.native(p, 2), ship.native(p, 2))
-  assert.deepEqual(indexed.palette(p), ship.palette(p))
+  const indexed = openUtx('Art.utx', outputs['Art.utx']!)
+  assert.deepEqual(indexed.native(p), art.native(p))
+  assert.notDeepEqual(indexed.native(p, 2), art.native(p, 2))
+  assert.deepEqual(indexed.palette(p), art.palette(p))
   assert.deepEqual(openUtx('Icon.utx', outputs['Icon.utx']!).pixels(b), both.pixels(b))
   await button('Экспорт текстур').click()
   await loc('select[aria-label="Область"]').selectOption('modified')
@@ -179,7 +179,7 @@ try {
   assert.equal(gray.depth, 16)
   assert.deepEqual(gray.data, change)
   assert.deepEqual(importPng(exported[paths[1]]!, indexed, p), indexed.native(p, 2))
-  assert.equal(Object.keys(exported).length, ship.texture(p).levels.length + 3)
+  assert.equal(Object.keys(exported).length, art.texture(p).levels.length + 3)
   assert.deepEqual([...problems], [])
   console.log('3 packages: atomic rollback, UTX ZIP reopened, P8 explicit MIP, native G16, multi-level PNG export: OK')
 
@@ -193,7 +193,7 @@ try {
     Object.defineProperty(window, 'showDirectoryPicker', { value: () => navigator.storage.getDirectory() })
   })
   await sandbox.goto(local)
-  await sandbox.locator('#files').setInputFiles(copy(icon))
+  await sandbox.locator('#files').setInputFiles(icon)
   await sandbox.locator('[data-pending="0"][data-packages="1"]').waitFor()
   await sandbox.getByRole('textbox', { name: 'Поиск текстур' }).fill(a)
   await sandbox.getByRole('button', { name: 'Заменить текстуры' }).click()
@@ -212,8 +212,8 @@ try {
     const root = await navigator.storage.getDirectory()
     const output = await root.getDirectoryHandle(name)
     const pack = await output.getDirectoryHandle('Icon.utx')
-    const folder = await pack.getDirectoryHandle('skill_i')
-    const file = await (await folder.getFileHandle('skill1086.png')).getFile()
+    const folder = await pack.getDirectoryHandle('Skills')
+    const file = await (await folder.getFileHandle('Haste.png')).getFile()
     return Array.from(new Uint8Array(await file.arrayBuffer()))
   }, dir)
   assert.deepEqual(Buffer.from(saved), singlePng)

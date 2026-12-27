@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { encode } from 'fast-png'
-import { openUtx } from '../src/utx/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
@@ -13,7 +13,7 @@ try {
   page.on('pageerror', e => problems.push(e.message))
   page.on('console', m => { if (['warning', 'error'].includes(m.type())) problems.push(m.text()) })
   page.on('request', r => { if (/^https?:/i.test(r.url())) problems.push(r.url()) })
-  await page.goto(new URL('../site/index.html', import.meta.url).href)
+  await page.goto(new URL('../../site/index.html', import.meta.url).href)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByLabel(name, { exact: true })
   const modal = page.getByRole('dialog', { name: 'Создать UTX' })

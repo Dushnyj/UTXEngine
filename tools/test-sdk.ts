@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
@@ -10,12 +11,10 @@ import { fixture } from '../tests/fixture.ts'
 
 // Exercise the distributable from a different package scope. No workspace imports in the consumer.
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
-const reports = join(root, 'reports')
-mkdirSync(reports, { recursive: true })
-assert.equal(realpathSync(reports), reports)
+const temp = realpathSync(tmpdir())
 const npm = process.env.npm_execpath
 assert(npm, 'Run via npm run test:sdk')
-const dir = mkdtempSync(join(reports, 'sdk-consumer-'))
+const dir = mkdtempSync(join(temp, 'utx-sdk-consumer-'))
 const write = (name: string, content: string) => writeFileSync(join(dir, name), content)
 const run = (cwd: string, ...args: string[]) => execFileSync(process.execPath, args, { cwd, encoding: 'utf8' })
 const bytes = fixture().bytes
@@ -113,7 +112,7 @@ export async function run(browser: boolean) {
   } finally { await browser.close() }
   console.log('Packed ESM: isolated install, ES2023 declarations, Node + offline Chrome, text/PNG, preview OK')
 } finally {
-  assert.equal(dirname(realpathSync(dir)), reports)
+  assert.equal(dirname(realpathSync(dir)), temp)
   assert.equal(realpathSync(dir), dir)
   rmSync(dir, { recursive: true })
 }

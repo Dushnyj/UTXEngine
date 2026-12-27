@@ -1,13 +1,12 @@
 /// <reference lib="dom" />
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { icons, indexed, terrain, effects, palettePair, type InputFile } from './packages.ts'
 import { chromium } from 'playwright-core'
-import { openUtx } from '../src/utx/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
-const copy = (name: string) => join(root, 'fixtures/local/Scryde', name)
+const root = fileURLToPath(new URL('../../', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
@@ -21,7 +20,7 @@ try {
     if (/^https?:/i.test(req.url())) problems.push('Unexpected request: ' + req.url())
   })
   const loc = (query: string) => page.locator(query)
-  const add = (...names: string[]) => loc('#files').setInputFiles(names.map(copy))
+  const add = (...files: InputFile[]) => loc('#files').setInputFiles(files)
   const search = page.getByRole('textbox', { name: 'Поиск текстур' })
   const gallery = page.getByTestId('gallery')
   const preview = page.getByTestId('inspector')
@@ -30,35 +29,35 @@ try {
   const key = (name: string) => page.keyboard.press(name)
   const open = (pkg: string) => loc(`button[data-package="${pkg}"]`).click()
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  const icon = 'SysTextures/Icon.utx'
+  const icon = icons(2048)
   await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
   assert.match(await page.title(), /UTX Engine/)
   await add(icon)
-  await total(5691)
+  await total(2048)
   await ready.waitFor()
   assert((await gallery.getByRole('option').count()) < 160)
   await gallery.focus()
   await key('End')
-  await gallery.locator('[aria-posinset="5691"] canvas[data-state=ready]').waitFor()
+  await gallery.locator('[aria-posinset="2048"] canvas[data-state=ready]').waitFor()
   assert((await gallery.evaluate(el => el.scrollTop)) > 10000)
   await key('Home')
   await button('Компактно').click()
   await key('Control+f')
-  await search.fill('skill1086')
+  await search.fill('Haste')
   await total(1)
   await ready.waitFor()
-  assert.equal(await ready.getAttribute('data-path'), 'skill_i.skill1086')
+  assert.equal(await ready.getAttribute('data-path'), 'Skills.Haste')
   await preview.getByTitle('В избранное').click()
   await search.fill('')
-  await total(5691)
+  await total(2048)
   await button('Таблица').click()
-  await loc('.group[title=skill_i]').click()
-  await total(1339)
+  await loc('.group[title=Skills]').click()
+  await total(1025)
   await gallery.focus()
   await key('Shift+ArrowRight')
   assert.equal(await loc('[role=option][aria-selected=true]').count(), 2)
   await key('Control+a')
-  assert.match((await loc('.selection').innerText()).replace(/\s/g, ''), /1339/)
+  assert.match((await loc('.selection').innerText()).replace(/\s/g, ''), /1025/)
   await key('ArrowRight')
   await key('Space')
   const quick = page.getByTestId('quick')
@@ -74,46 +73,46 @@ try {
   assert.equal(await ready.getAttribute('data-path'), second)
   await gallery.focus()
   await key('End')
-  await gallery.locator('[aria-posinset="1339"] canvas[data-state=ready]').waitFor()
+  await gallery.locator('[aria-posinset="1025"] canvas[data-state=ready]').waitFor()
   await ready.waitFor()
   const end = await ready.getAttribute('data-path')
   await preview.getByTitle('Показать в пакете').click()
-  await total(5691)
+  await total(2048)
   await gallery.locator('[aria-selected=true] canvas[data-state=ready]').waitFor()
   await button('Сетка с подписями').click()
-  await loc('.group[title=skill_i]').click()
-  await total(1339)
-  await gallery.locator('[aria-posinset="1339"] canvas[data-state=ready]').waitFor()
+  await loc('.group[title=Skills]').click()
+  await total(1025)
+  await gallery.locator('[aria-posinset="1025"] canvas[data-state=ready]').waitFor()
   assert.equal(await gallery.locator('[aria-selected=true]').getAttribute('aria-label'), end)
   await loc('.pinned button').last().click()
   await total(1)
   await ready.waitFor()
-  assert.equal(await ready.getAttribute('data-path'), 'skill_i.skill1086')
+  assert.equal(await ready.getAttribute('data-path'), 'Skills.Haste')
   const [download] = await Promise.all([
     page.waitForEvent('download'), preview.getByRole('button', { name: 'Скачать превью PNG', exact: true }).click(),
   ])
-  assert.equal(download.suggestedFilename(), 'skill_i.skill1086.png')
+  assert.equal(download.suggestedFilename(), 'Skills.Haste.png')
   assert.equal(await download.failure(), null)
   await download.delete()
-  console.log('5,691 positions, virtual scroll, group, search, multi-select, quick view, favorites, PNG: OK')
+  console.log('Virtualized grid, virtual scroll, group, search, multi-select, quick view, favorites, PNG: OK')
 
-  const files = ['Textures/T_22_11.utx', 'Textures/ship_test.utx', 'SysTextures/GamekitEffectsScryde2.utx']
+  const files = [terrain(), indexed(), effects()]
   await add(...files)
   await loc('[data-pending="0"]').waitFor()
   const cases = [
-    [0, 'Height.22_11', 0], [1, 'shipbody.shiptest_Wd_04', 2], [2, 'flow.fx_flow_mask_al_02', 3],
-    [2, 'Particles.fx_m_t_9227', 1], [2, 'Esagila_stone_001_5', 2], [2, 'Particles2.FX_M_T4246', 3],
+    [0, 'Height.Field', 0], [1, 'Paint.Tile', 2], [2, 'Pattern.Opaque', 3],
+    [2, 'Pattern.Hard', 1], [2, 'Pattern.Soft', 2], [2, 'Pattern.Raw', 3],
   ] as const
   const compared = new Set<string>()
   for (const [index, path, level] of cases) {
     const file = files[index]!
-    const name = basename(file)
+    const name = file.name
     await open(name)
     await search.fill(path)
     await gallery.locator(`[aria-label="${path}"]`).click()
     await ready.waitFor()
     if (level) await preview.locator('select').selectOption(String(level))
-    const pkg = openUtx(name, readFileSync(copy(file)))
+    const pkg = openUtx(name, file.buffer)
     const { width, height, rgba } = pkg.pixels(path, level)
     for (const channel of ['RGB','A']) {
       await preview.getByRole('button', { name: channel, exact: true }).click()
@@ -138,19 +137,21 @@ try {
   assert.equal(compared.size, 6)
   console.log('Sampled RGB and alpha planes match original decoder for all six formats')
 
-  await open('T_22_11.utx')
-  await search.fill('Height.22_11_S')
-  await gallery.locator('[aria-label="Height.22_11_S"]').click()
+  const { consumer, owner } = palettePair()
+  await add(consumer)
+  await open(consumer.name)
+  await search.fill('A')
+  await gallery.locator('[aria-label="A"]').click()
   await preview.locator('canvas[data-state=error]').waitFor({ state: 'attached' })
-  assert.match(await preview.innerText(), /T_21_24\.utx/)
-  await add('Textures/T_21_24.utx')
-  await open('T_22_11.utx')
+  assert.match(await preview.innerText(), /Colors\.utx/)
+  await add(owner)
+  await open(consumer.name)
   await ready.waitFor()
-  assert.equal(await ready.getAttribute('data-path'), 'Height.22_11_S')
-  await add('SysTextures/L2Font-ru.utx')
+  assert.equal(await ready.getAttribute('data-path'), 'A')
+  await add({ name: 'Invalid.utx', mimeType: 'application/octet-stream', buffer: Buffer.alloc(96) })
   await page.locator('button[data-error]').waitFor()
   await open('Icon.utx')
-  await total(5691)
+  await total(2048)
   await page.setViewportSize({ width: 390, height: 844 })
   await preview.waitFor({ state: 'hidden' })
   await button('Просмотр').click()

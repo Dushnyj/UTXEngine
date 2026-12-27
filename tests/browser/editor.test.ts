@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { icons, indexed, palettePair } from './packages.ts'
 import { chromium } from 'playwright-core'
 import { encode } from 'fast-png'
 import { unzipSync } from 'fflate'
-import { compose, parseTemplate } from '../src/graphics/index.ts'
-import { openUtx } from '../src/utx/index.ts'
+import { compose, parseTemplate } from '../../src/graphics/index.ts'
+import { openUtx } from '../../src/utx/index.ts'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
-const copy = (name: string) => join(root, 'fixtures/local/Scryde', name)
+const root = fileURLToPath(new URL('../../', import.meta.url))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
@@ -41,9 +41,9 @@ try {
     return download(() => page.getByTestId('download-utx').click())
   }
   await page.goto(pathToFileURL(join(root, 'site/index.html')).href)
-  const icon = copy('SysTextures/Icon.utx')
-  const original = openUtx('Icon.utx', readFileSync(icon))
-  const a = 'skill_i.skill1086', b = 'skill_i.skill1087'
+  const icon = icons(512)
+  const original = openUtx('Icon.utx', icon.buffer)
+  const a = 'Skills.Haste', b = 'Skills.Shield'
   await loc('#files').setInputFiles(icon)
   await search.fill(a)
   await loc('[data-testid=inspector] canvas[data-state=ready]').waitFor()
@@ -115,11 +115,11 @@ try {
   const result = openUtx('Icon.utx', assembled)
   assert.deepEqual([...result.pixels(a).rgba], expected)
   for (const { path } of original.textures) assert.notDeepEqual(result.pixels(path), original.pixels(path), path)
-  console.log('Imported template with embedded image → 5,691 selected, every output texture differs; sample matches single edit')
+  console.log('Imported template with embedded image → multi-select, every output texture differs; sample matches single edit')
   await button('Проекты').click()
   const project = await download(() => button('Скачать проект').click())
   const { recipe } = JSON.parse(project.toString())
-  assert.equal(recipe.operations.length, 5691)
+  assert.equal(recipe.operations.length, original.textures.length)
   assert.equal(recipe.assets.length, 1, 'Do not duplicate the four-layer template across worker waves')
   await loc('.gallery').focus()
   await page.keyboard.press('Control+z')
@@ -128,15 +128,15 @@ try {
   await loc('#project-file').setInputFiles({ name: 'icons.utxproj', mimeType: 'application/json', buffer: project })
   await button('Сохранить UTX').waitFor({ timeout: 90000 })
   assert.deepEqual(await save(), assembled)
-  console.log('Icon.utx project: 5,691 targets, one shared template; restored UTX byte-for-byte identical')
+  console.log('Icon.utx project: all targets, one shared template; restored UTX byte-for-byte identical')
 
   await loc('.gallery').focus()
   await page.keyboard.press('Control+z')
   await button('Сохранить UTX').waitFor({ state: 'hidden' })
   await loc('.package-line').hover()
   await loc('button[title="Закрыть Icon.utx"]').click()
-  const shipFile = copy('Textures/ship_test.utx'), heightFile = copy('Textures/T_22_11.utx')
-  await loc('#files').setInputFiles([shipFile, heightFile])
+  const artFile = indexed(), heightFile = palettePair().consumer
+  await loc('#files').setInputFiles([artFile, heightFile])
   await loc('[data-pending="0"][data-packages="2"]').waitFor()
   await open()
   await loc('select[aria-label="Область"]').selectOption('all')
@@ -151,48 +151,47 @@ try {
   assert.deepEqual(preset.layers.map(l => l.kind), ['adjust', 'frame'])
   assert(preset.layers[0]?.kind === 'adjust' && preset.layers[0].brightness === 15 && preset.layers[0].visible)
   await page.getByTestId('apply-editor').click()
-  await loc('.transfer-error').filter({ hasText: 'T_21_24.utx' }).waitFor()
+  await loc('.transfer-error').filter({ hasText: 'Colors.utx' }).waitFor()
   assert.equal(await loc('.transfer-bar .primary').count(), 0, 'No partial commit if an external palette is missing')
   const filter = page.getByRole('searchbox', { name: 'Найти в наборе' })
-  await filter.fill('Height.22_11_S')
-  for (const suffix of ['S','S1']) {
-    await page.getByLabel('Включить Height.22_11_' + suffix, { exact: true }).uncheck()
+  await filter.fill('')
+  for (const path of ['A', 'B']) {
+    await page.getByLabel('Включить ' + path, { exact: true }).uncheck()
   }
-  await filter.fill('Height.22_11')
+  await filter.fill('Terrain')
   await loc('.art-target button').first().click()
   await ready()
   await apply()
   const packages = unzipSync(await save())
-  assert.deepEqual(Object.keys(packages).sort(), ['T_22_11.utx','ship_test.utx'])
-  const originalShip = openUtx('ship_test.utx', readFileSync(shipFile))
-  const ship = openUtx('ship_test.utx', packages['ship_test.utx']!)
-  for (const { path } of ship.textures) {
-    assert.deepEqual(ship.palette(path), originalShip.palette(path))
-    assert.deepEqual(ship.pixels(path), originalShip.preview({ path, image: compose(originalShip.pixels(path), preset) }))
+  assert.deepEqual(Object.keys(packages).sort(), ['Art.utx', 'Native.utx'])
+  const originalArt = openUtx('Art.utx', artFile.buffer)
+  const art = openUtx('Art.utx', packages['Art.utx']!)
+  for (const { path } of art.textures) {
+    assert.deepEqual(art.palette(path), originalArt.palette(path))
+    assert.deepEqual(art.pixels(path), originalArt.preview({ path, image: compose(originalArt.pixels(path), preset) }))
   }
-  const originalMap = openUtx('T_22_11.utx', readFileSync(heightFile))
-  const map = openUtx('T_22_11.utx', packages['T_22_11.utx']!)
-  const heights = originalMap.native('Height.22_11')
+  const originalMap = openUtx('Native.utx', heightFile.buffer)
+  const map = openUtx('Native.utx', packages['Native.utx']!)
+  const heights = originalMap.native('Terrain')
   assert(heights.format === 'G16')
-  assert.deepEqual(map.native('Height.22_11'), compose(heights, preset))
-  for (const suffix of ['S','S1']) {
-    const path = 'Height.22_11_' + suffix
+  assert.deepEqual(map.native('Terrain'), compose(heights, preset))
+  for (const path of ['A', 'B']) {
     for (const [level] of map.texture(path).levels.entries()) assert.deepEqual(map.native(path, level), originalMap.native(path, level))
   }
   console.log('Two packages: atomic rollback, exclusions, unchanged P8 palette and exact G16 samples: OK')
 
   await loc('.gallery').focus()
   await page.keyboard.press('Control+z')
-  await search.fill('shiptest_Wd_04')
+  await search.fill('Tile')
   await loc('.mip select').selectOption('2')
   await button('Редактировать').click()
   await button('Заливка').click()
   await ready()
-  const target = 'shipbody.shiptest_Wd_04'
+  const target = 'Paint.Tile'
   await apply()
-  const mipOutput = openUtx('ship_test.utx', await save())
-  assert.deepEqual(mipOutput.native(target), originalShip.native(target))
-  assert.notDeepEqual(mipOutput.native(target, 2), originalShip.native(target, 2))
+  const mipOutput = openUtx('Art.utx', await save())
+  assert.deepEqual(mipOutput.native(target), originalArt.native(target))
+  assert.notDeepEqual(mipOutput.native(target, 2), originalArt.native(target, 2))
   console.log('Inspector MIP 2 changed, original top level preserved')
   await page.setViewportSize({ width: 390, height: 844 })
   await open()
