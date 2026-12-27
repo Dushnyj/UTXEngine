@@ -1,0 +1,90 @@
+{
+  "name": "utx-engine",
+  "repository": "github:Dushnyj/UTXEngine",
+  "homepage": "https://dushnyj.github.io/UTXEngine/",
+  "version": "1.2.0",
+  "private": true,
+  "description": "UTX texture library, graphics engine and headless SDK for Scryde",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/utx/index.d.ts",
+      "import": "./dist/utx/index.js"
+    },
+    "./frame": {
+      "types": "./dist/editor/frame.d.ts",
+      "import": "./dist/editor/frame.js"
+    },
+    "./native": {
+      "types": "./dist/native.d.ts",
+      "import": "./dist/native.js"
+    },
+    "./graphics": {
+      "types": "./dist/graphics/index.d.ts",
+      "import": "./dist/graphics/index.js"
+    },
+    "./transfer": {
+      "types": "./dist/transfer/index.d.ts",
+      "import": "./dist/transfer/index.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "import": "./dist/browser/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/sdk.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json",
+    "build:web": "node tools/build-web.ts",
+    "test:web": "node tools/smoke-web.ts",
+    "test:author-web": "node tools/test-author-web.ts",
+    "sample:icons": "node tools/author-sample.ts",
+    "test:transfer": "node tools/test-transfer.ts",
+    "test:editor": "node tools/test-editor.ts",
+    "test:paint": "node tools/test-paint.ts",
+    "test:graphics": "node tools/test-graphics2.ts",
+    "test:sdk": "npm run build && node tools/test-sdk.ts",
+    "pack:sdk": "npm run build && node tools/pack-sdk.ts",
+    "audit:sdk": "node tools/audit-sdk.ts",
+    "audit:mip": "node tools/audit-mip.ts",
+    "test:project": "node tools/test-project.ts",
+    "audit:dxt1": "node tools/audit-dxt1.ts",
+    "audit:editor": "node tools/audit-editor.ts",
+    "audit:web": "node tools/audit-web.ts",
+    "audit:transfer": "node tools/audit-transfer.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test tests/*.test.ts",
+    "test:local": "node --test tests/local/*.test.ts",
+    "snapshot": "node tools/snapshot.ts",
+    "audit": "node tools/audit.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run build:web"
+  },
+  "dependencies": {
+    "fast-png": "8.0.0",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@types/node": "24.19.5",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.2",
+    "lucide-react": "0.525.0",
+    "playwright-core": "1.61.1",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "typescript": "5.9.3"
+  }
+}
