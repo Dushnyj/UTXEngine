@@ -1,10 +1,24 @@
-<img align="left" src="web/logo.svg" width="56" height="56" alt="">
+<p align="center">
+  <img src="web/logo.svg" width="68" height="68" alt="Логотип UTX Engine">
+</p>
 
-# UTX Engine
+<h1 align="center">UTX Engine</h1>
 
-[Открыть редактор](https://dushnyj.github.io/UTXEngine/) · [Руководство](docs/editor.md) · [SDK](docs/sdk.md) · [Релизы](https://github.com/Dushnyj/UTXEngine/releases)
+<p align="center">
+  <strong>Браузерный редактор текстур Lineage II и библиотека TypeScript</strong><br>
+  UTX · 6 форматов · RU / EN
+</p>
 
-Редактор текстур Lineage II и библиотека TypeScript для работы с пакетами UTX.
+<p align="center">
+  <a href="https://dushnyj.github.io/UTXEngine/"><strong>Открыть редактор ↗</strong></a>
+  · <a href="docs/editor.md">Руководство</a>
+  · <a href="docs/sdk.md">SDK</a>
+  · <a href="docs/releases.md">Установка</a>
+  · <a href="https://github.com/Dushnyj/UTXEngine/releases">Релизы</a>
+</p>
+
+![UTX Engine: поиск текстур и просмотр выбранного уровня](docs/editor.png)
+
 Откройте папку, найдите текстуру по имени или размеру, измените её и скачайте
 новый пакет. **Файлы обрабатываются в браузере. Оригиналы на диске не меняются.**
 
