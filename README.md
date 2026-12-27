@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Браузерный редактор текстур Lineage II и библиотека TypeScript</strong><br>
-  UTX · 6 форматов · RU / EN
+  6 форматов текстур · Слои и шаблоны · Пакетный экспорт
 </p>
 
 <p align="center">
@@ -47,6 +47,15 @@
 UTX Engine. [Что проверено на образцах Scryde](docs/scryde-validation.md).
 
 ## SDK
+
+Установите [версионный архив SDK](https://github.com/Dushnyj/UTXEngine/releases) напрямую через npm:
+
+```sh
+npm install --save-exact https://github.com/Dushnyj/UTXEngine/releases/download/sdk-v1.2.0/utx-engine-1.2.0.tgz
+```
+
+Для транзакций используйте `utx-engine/sdk`, для работы с готовой разметкой — `utx-engine/native`.
+Импорты из внутренних каталогов сборки не нужны.
 
 Ядро не зависит от React и не открывает файлы по пути. Приложение передаёт
 имя пакета и байты, а само решает, куда записать результат. Например, чтобы
